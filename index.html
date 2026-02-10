@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>企业流程损失评估（资格筛选）</title>
+  <style>
+    :root { --max: 860px; --fg:#111; --muted:#666; --bg:#fff; --card:#f6f6f7; --bad:#b00020; --ok:#0b7a2a; }
+    body{ margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC","Noto Sans CJK SC","Microsoft YaHei", sans-serif; color:var(--fg); background:var(--bg); }
+    .wrap{ max-width:var(--max); margin:40px auto; padding:0 16px; line-height:1.65; }
+    h1{ font-size:28px; margin:0 0 8px; }
+    .sub{ color:var(--muted); margin:0 0 18px; }
+    .gate{ background:#fff5f5; border:1px solid #ffd6d6; padding:12px 14px; border-radius:12px; margin:18px 0; }
+    .gate b{ color:var(--bad); }
+    .card{ background:var(--card); border-radius:16px; padding:16px; margin:14px 0; }
+    label{ display:block; font-weight:600; margin:10px 0 6px; }
+    select, input[type=text]{ width:100%; padding:10px 12px; border-radius:12px; border:1px solid #ddd; background:#fff; font-size:14px; }
+    .row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media(max-width:720px){ .row{ grid-template-columns:1fr; } }
+    .pains{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+    .pill{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px; background:#fff; border:1px solid #ddd; font-weight:500; }
+    button{ cursor:pointer; border:0; border-radius:12px; padding:12px 14px; background:#111; color:#fff; font-weight:700; }
+    button.secondary{ background:#fff; color:#111; border:1px solid #ddd; }
+    .result{ border-radius:16px; padding:14px; margin-top:14px; }
+    .ok{ background:#eefaf1; border:1px solid #bfe8c9; }
+    .bad{ background:#fff5f5; border:1px solid #ffd6d6; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace; font-size: 12px; color: var(--muted); }
+    .small{ font-size:12px; color:var(--muted); }
+    .footer{ margin:26px 0 10px; color:var(--muted); font-size:12px; }
+    .hidden{ display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>企业流程损失评估（资格筛选）</h1>
+    <p class="sub">这是一个<strong>高门槛入口</strong>：系统会自动拒绝大多数不适合的人，以保证评估结论对企业决策有用。</p>
+
+    <div class="gate">
+      <div><b>门槛：</b>如果你的公司因为流程低效/转化低/差错/延迟造成的年损失<strong>不到 100 万</strong>，建议不要继续。</div>
+      <div class="small">（你提交后会立即得到：通过/拒绝 + 理由 + 若通过则给出 72 小时有效的自动报价区间）</div>
+    </div>
+
+    <div class="card">
+      <form id="f">
+        <div class="row">
+          <div>
+            <label>你的角色</label>
+            <select name="role" required>
+              <option>CEO/创始人</option>
+              <option>合伙人</option>
+              <option>业务负责人</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div>
+            <label>公司规模</label>
+            <select name="employees" required>
+              <option>&lt;20</option>
+              <option>20-50</option>
+              <option>50-100</option>
+              <option>100-300</option>
+              <option>300+</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>年营收区间</label>
+            <select name="revenue" required>
+              <option>&lt;3000万</option>
+              <option>3000万-1亿</option>
+              <option>1-5亿</option>
+              <option>5亿+</option>
+            </select>
+          </div>
+          <div>
+            <label>年度损失估计</label>
+            <select name="annual_loss" required>
+              <option>&lt;50万</option>
+              <option>50-100万</option>
+              <option>100-300万</option>
+              <option>300万+</option>
+            </select>
+          </div>
+        </div>
+
+        <label>核心问题（最多选 3 个）</label>
+        <div class="pains" id="pains">
+          <label class="pill"><input type="checkbox" value="销售低效"> 销售低效</label>
+          <label class="pill"><input type="checkbox" value="人效低"> 人效低</label>
+          <label class="pill"><input type="checkbox" value="数据混乱"> 数据混乱</label>
+          <label class="pill"><input type="checkbox" value="交付不稳"> 交付不稳</label>
+          <label class="pill"><input type="checkbox" value="其他"> 其他</label>
+        </div>
+
+        <label>预算与决策</label>
+        <select name="budget_ready" required>
+          <option>3个月内可决策</option>
+          <option>需要讨论</option>
+          <option>暂无预算</option>
+        </select>
+
+        <!-- Honeypot: bots often fill; humans never see -->
+        <input class="hidden" type="text" name="website" autocomplete="off" tabindex="-1"/>
+
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="submit">提交并获取结论</button>
+          <button class="secondary" type="button" id="reset">重置</button>
+        </div>
+      </form>
+
+      <div id="out"></div>
+
+      <div class="footer">
+        说明：这是<strong>第一周验证入口</strong>用的“最小可上线版本”。不收集敏感信息，不需要登录，不依赖后端。
+      </div>
+    </div>
+
+    <div class="mono" id="debug"></div>
+  </div>
+
+<script>
+(function(){
+  const LOSS_MAP = {"<50万": 300000, "50-100万": 800000, "100-300万": 2000000, "300万+": 5000000};
+
+  function q(selector){ return document.querySelector(selector); }
+  function qs(selector){ return [...document.querySelectorAll(selector)]; }
+
+  function getPains(){
+    const checked = qs("#pains input[type=checkbox]:checked").map(x=>x.value);
+    return checked.slice(0,3);
+  }
+
+  function qualify(p){
+    if (p.website && p.website.trim()) return {qualified:false, reason:"风控拦截：提交异常"};
+    if (p.role === "其他") return {qualified:false, reason:"需要负责人填写（CEO/合伙人/业务负责人）"};
+    if (p.employees === "<20") return {qualified:false, reason:"规模过小，系统级改造ROI通常不成立"};
+    if (p.revenue === "<3000万") return {qualified:false, reason:"营收未达门槛，建议先提升基本增长引擎"};
+    if (p.annual_loss === "<50万" || p.annual_loss === "50-100万") return {qualified:false, reason:"损失未达门槛，暂不建议系统级改造"};
+    if (p.budget_ready === "暂无预算") return {qualified:false, reason:"暂无预算，暂不进入评估流程"};
+
+    const loss = LOSS_MAP[p.annual_loss] || 2000000;
+    let price = 0;
+    if (loss <= 3000000) price = 300000;
+    else if (loss <= 10000000) price = 500000;
+    else price = 800000;
+
+    if (loss / price < 3) return {qualified:false, reason:"ROI不足3倍，不建议立项"};
+
+    return {qualified:true, reason:"通过资格筛选", offer_price: price, offer_hours:72};
+  }
+
+  function renderResult(d){
+    const out = q("#out");
+    const cls = d.qualified ? "result ok" : "result bad";
+    if (!d.qualified){
+      out.innerHTML = `
+        <div class="${cls}">
+          <div style="font-weight:800; color: var(--bad);">未通过</div>
+          <div><b>原因：</b>${d.reason}</div>
+          <div class="small" style="margin-top:6px;">建议：当规模或损失进一步放大后再评估系统级改造。</div>
+        </div>`;
+      return;
+    }
+    const expires = new Date(Date.now() + d.offer_hours*3600*1000).toISOString();
+    out.innerHTML = `
+      <div class="${cls}">
+        <div style="font-weight:800; color: var(--ok);">通过资格筛选</div>
+        <div><b>自动报价（${d.offer_hours} 小时有效）：</b>¥${Number(d.offer_price).toLocaleString()}</div>
+        <div><b>到期时间（本地浏览器时间）：</b>${expires}</div>
+        <div class="small" style="margin-top:6px;">下一步：你可以把这页截图给负责人/合伙人讨论是否进入系统级改造。</div>
+      </div>`;
+  }
+
+  q("#f").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const p = Object.fromEntries(fd.entries());
+    p.pain_points = getPains();
+    const d = qualify(p);
+    renderResult(d);
+
+    // “面对真实世界”的最小事件留存：localStorage（后续可换为后端track）
+    const events = JSON.parse(localStorage.getItem("events") || "[]");
+    events.push({ts: Date.now(), event:"apply_submit", payload:{...p, website: undefined}, decision:d});
+    localStorage.setItem("events", JSON.stringify(events).slice(0, 200000));
+    q("#debug").textContent = "本地事件记录条数 events=" + events.length + "（仅用于第一周验证）";
+  });
+
+  q("#reset").addEventListener("click", ()=>{
+    q("#f").reset();
+    qs("#pains input[type=checkbox]").forEach(x=>x.checked=false);
+    q("#out").innerHTML = "";
+  });
+
+  // enforce max 3 pains
+  qs("#pains input[type=checkbox]").forEach(cb=>{
+    cb.addEventListener("change", ()=>{
+      const checked = qs("#pains input[type=checkbox]:checked");
+      if (checked.length > 3){
+        cb.checked = false;
+        alert("最多选择 3 个核心问题");
+      }
+    });
+  });
+
+  // view event
+  const events = JSON.parse(localStorage.getItem("events") || "[]");
+  events.push({ts: Date.now(), event:"lp_view"});
+  localStorage.setItem("events", JSON.stringify(events).slice(0, 200000));
+  q("#debug").textContent = "本地事件记录条数 events=" + events.length + "（仅用于第一周验证）";
+})();
+</script>
+</body>
+</html>
